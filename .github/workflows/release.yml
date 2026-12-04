@@ -201,13 +201,16 @@ jobs:
         working-directory: ui
         run: npm ci
 
-      # Chạy đúng lệnh anh vẫn chạy tay: test + build app/dmg ký ad-hoc
-      # (UNSIGNED_MACOS=1, không notarize) + collect vào dist/.
+      # Sign with Developer ID, notarize the DMG, and collect verified release artifacts.
       - name: Build macOS release
         env:
           RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_KEY_PATH: ${{ secrets.APPLE_API_KEY_PATH }}
         shell: bash
-        run: make release-macos TAG="$RELEASE_TAG" DIST=dist UNSIGNED_MACOS=1
+        run: make release-macos TAG="$RELEASE_TAG" DIST=dist
 
       - uses: actions/upload-artifact@v4
         with:
@@ -312,7 +315,6 @@ jobs:
       - name: Sign updater manifest and publish release
         shell: bash
         env:
-          TRAM_ALLOW_UNSIGNED_MACOS: "1"
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           export PATH="$PATH:/opt/homebrew/bin:/usr/local/bin"
